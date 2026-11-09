@@ -51,6 +51,95 @@ export function approvalRoutes(
     return approval;
   }
 
+  type RequesterWakeReason = "approval_approved" | "approval_rejected" | "approval_revision_requested";
+  const WAKE_SOURCE_BY_REASON: Record<RequesterWakeReason, string> = {
+    approval_approved: "approval.approved",
+    approval_rejected: "approval.rejected",
+    approval_revision_requested: "approval.revision_requested",
+  };
+
+  /**
+   * Wake the agent that asked for this approval so it can act on the decision.
+   * Never throws: a failed wake is logged and recorded in the activity log.
+   */
+  async function queueRequesterWakeup(
+    approval: { id: string; companyId: string; status: string; requestedByAgentId: string | null; decisionNote?: string | null },
+    reason: RequesterWakeReason,
+    req: Request,
+    knownLinkedIssueIds?: string[],
+  ): Promise<void> {
+    if (!approval.requestedByAgentId) return;
+    const linkedIssueIds =
+      knownLinkedIssueIds ?? (await issueApprovalsSvc.listIssuesForApproval(approval.id)).map((issue) => issue.id);
+    const primaryIssueId = linkedIssueIds[0] ?? null;
+    const decisionNote = approval.decisionNote ?? null;
+    try {
+      const wakeRun = await heartbeat.wakeup(approval.requestedByAgentId, {
+        source: "automation",
+        triggerDetail: "system",
+        reason,
+        payload: {
+          approvalId: approval.id,
+          approvalStatus: approval.status,
+          decisionNote,
+          issueId: primaryIssueId,
+          issueIds: linkedIssueIds,
+        },
+        requestedByActorType: "user",
+        requestedByActorId: req.actor.userId ?? "board",
+        contextSnapshot: {
+          source: WAKE_SOURCE_BY_REASON[reason],
+          approvalId: approval.id,
+          approvalStatus: approval.status,
+          decisionNote,
+          issueId: primaryIssueId,
+          issueIds: linkedIssueIds,
+          taskId: primaryIssueId,
+          wakeReason: reason,
+        },
+      });
+
+      await logActivity(db, {
+        companyId: approval.companyId,
+        actorType: "user",
+        actorId: req.actor.userId ?? "board",
+        action: "approval.requester_wakeup_queued",
+        entityType: "approval",
+        entityId: approval.id,
+        details: {
+          requesterAgentId: approval.requestedByAgentId,
+          wakeRunId: wakeRun?.id ?? null,
+          linkedIssueIds,
+          reason,
+        },
+      });
+    } catch (err) {
+      logger.warn(
+        {
+          err,
+          approvalId: approval.id,
+          requestedByAgentId: approval.requestedByAgentId,
+          reason,
+        },
+        "failed to queue requester wakeup after approval decision",
+      );
+      await logActivity(db, {
+        companyId: approval.companyId,
+        actorType: "user",
+        actorId: req.actor.userId ?? "board",
+        action: "approval.requester_wakeup_failed",
+        entityType: "approval",
+        entityId: approval.id,
+        details: {
+          requesterAgentId: approval.requestedByAgentId,
+          linkedIssueIds,
+          reason,
+          error: err instanceof Error ? err.message : String(err),
+        },
+      });
+    }
+  }
+
   router.get("/companies/:companyId/approvals", async (req, res) => {
     const companyId = req.params.companyId as string;
     assertCompanyAccess(req, companyId);
@@ -232,68 +321,7 @@ export function approvalRoutes(
         }
       }
 
-      if (approval.requestedByAgentId) {
-        try {
-          const wakeRun = await heartbeat.wakeup(approval.requestedByAgentId, {
-            source: "automation",
-            triggerDetail: "system",
-            reason: "approval_approved",
-            payload: {
-              approvalId: approval.id,
-              approvalStatus: approval.status,
-              issueId: primaryIssueId,
-              issueIds: linkedIssueIds,
-            },
-            requestedByActorType: "user",
-            requestedByActorId: req.actor.userId ?? "board",
-            contextSnapshot: {
-              source: "approval.approved",
-              approvalId: approval.id,
-              approvalStatus: approval.status,
-              issueId: primaryIssueId,
-              issueIds: linkedIssueIds,
-              taskId: primaryIssueId,
-              wakeReason: "approval_approved",
-            },
-          });
-
-          await logActivity(db, {
-            companyId: approval.companyId,
-            actorType: "user",
-            actorId: req.actor.userId ?? "board",
-            action: "approval.requester_wakeup_queued",
-            entityType: "approval",
-            entityId: approval.id,
-            details: {
-              requesterAgentId: approval.requestedByAgentId,
-              wakeRunId: wakeRun?.id ?? null,
-              linkedIssueIds,
-            },
-          });
-        } catch (err) {
-          logger.warn(
-            {
-              err,
-              approvalId: approval.id,
-              requestedByAgentId: approval.requestedByAgentId,
-            },
-            "failed to queue requester wakeup after approval",
-          );
-          await logActivity(db, {
-            companyId: approval.companyId,
-            actorType: "user",
-            actorId: req.actor.userId ?? "board",
-            action: "approval.requester_wakeup_failed",
-            entityType: "approval",
-            entityId: approval.id,
-            details: {
-              requesterAgentId: approval.requestedByAgentId,
-              linkedIssueIds,
-              error: err instanceof Error ? err.message : String(err),
-            },
-          });
-        }
-      }
+      await queueRequesterWakeup(approval, "approval_approved", req, linkedIssueIds);
     }
 
     res.json(redactApprovalPayload(approval));
@@ -355,6 +383,8 @@ export function approvalRoutes(
           );
         }
       }
+
+      await queueRequesterWakeup(approval, "approval_rejected", req);
     }
 
     res.json(redactApprovalPayload(approval));
@@ -382,6 +412,8 @@ export function approvalRoutes(
         entityId: approval.id,
         details: { type: approval.type },
       });
+
+      await queueRequesterWakeup(approval, "approval_revision_requested", req);
 
       res.json(redactApprovalPayload(approval));
     },
