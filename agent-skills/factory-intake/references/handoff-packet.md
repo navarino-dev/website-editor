@@ -19,8 +19,8 @@ Post this as the final comment on the parent issue after Approval 3.
 > **Vercel project:** `<slug>-website` (team navarino-props-projects)
 >
 > **Before launch (Chris):**
-> 1. Apply `supabase/migrations/<timestamp>_create_<schema>_contact_submissions.sql` to the shared Portfolio-Leads project, and connect the leasing alerts.
-> 2. Set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_SCHEMA=<schema>` on the Vercel project.
+> 1. Apply `supabase/migrations/<timestamp>_create_<schema>_contact_submissions.sql` to the shared Portfolio-Leads project. Then follow the commented steps at its end: the `public.leads` mirror trigger and the `public.properties` row that connect the leasing app and alerts.
+> 2. Set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_SCHEMA=<schema>` on the Vercel project, then **redeploy**. The form decides whether it's connected when the site is built.
 > 3. Point the domain's DNS at Vercel (currently at <DNS provider>, registered with <registrar>).
 > 4. In `src/lib/data.ts` set `launch.indexable: true` and `launch.productionUrl`, so search engines can index the site.
 >
