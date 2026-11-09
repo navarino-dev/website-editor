@@ -1,0 +1,90 @@
+{
+ "objectClassName": "domain",
+ "ldhName": "EXAMPLEAPTS.COM",
+ "events": [
+  {
+   "eventAction": "registration",
+   "eventDate": "2015-03-02T10:00:00Z"
+  },
+  {
+   "eventAction": "expiration",
+   "eventDate": "2027-03-02T10:00:00Z"
+  }
+ ],
+ "entities": [
+  {
+   "objectClassName": "entity",
+   "roles": [
+    "registrant"
+   ],
+   "vcardArray": [
+    "vcard",
+    [
+     [
+      "version",
+      {},
+      "text",
+      "4.0"
+     ],
+     [
+      "fn",
+      {},
+      "text",
+      "Example Property Holdings LLC"
+     ],
+     [
+      "org",
+      {},
+      "text",
+      "Example Property Holdings LLC"
+     ],
+     [
+      "adr",
+      {},
+      "text",
+      [
+       "",
+       "",
+       "1 Main St",
+       "Jacksonville",
+       "FL",
+       "32202",
+       "US"
+      ]
+     ]
+    ]
+   ]
+  },
+  {
+   "objectClassName": "entity",
+   "roles": [
+    "registrar"
+   ],
+   "vcardArray": [
+    "vcard",
+    [
+     [
+      "version",
+      {},
+      "text",
+      "4.0"
+     ],
+     [
+      "fn",
+      {},
+      "text",
+      "GoDaddy.com, LLC"
+     ]
+    ]
+   ]
+  }
+ ],
+ "nameservers": [
+  {
+   "ldhName": "ADA.NS.CLOUDFLARE.COM"
+  },
+  {
+   "ldhName": "BOB.NS.CLOUDFLARE.COM"
+  }
+ ]
+}

@@ -1,0 +1,136 @@
+{
+ "result": {
+  "input": {
+   "address": {
+    "address": "6650 103rd Street, Jacksonville, FL 32210"
+   },
+   "vintage": {
+    "isDefault": true,
+    "id": "4",
+    "vintageName": "Current_Current",
+    "vintageDescription": "Current Vintage - Current Benchmark"
+   },
+   "benchmark": {
+    "isDefault": true,
+    "benchmarkDescription": "Public Address Ranges - Current Benchmark",
+    "id": "4",
+    "benchmarkName": "Public_AR_Current"
+   }
+  },
+  "addressMatches": [
+   {
+    "tigerLine": {
+     "side": "L",
+     "tigerLineId": "83966864"
+    },
+    "geographies": {
+     "Census Tracts": [
+      {
+       "GEOID": "12031013525",
+       "CENTLAT": "+30.2329409",
+       "AREAWATER": 45850,
+       "STATE": "12",
+       "BASENAME": "135.25",
+       "OID": "2079015481983744",
+       "LSADC": "CT",
+       "FUNCSTAT": "S",
+       "INTPTLAT": "+30.2293089",
+       "NAME": "Census Tract 135.25",
+       "OBJECTID": 24182,
+       "TRACT": "013525",
+       "CENTLON": "-081.7510865",
+       "AREALAND": 7119973,
+       "INTPTLON": "-081.7513491",
+       "MTFCC": "G5020",
+       "COUNTY": "031"
+      }
+     ],
+     "2020 Census ZIP Code Tabulation Areas": [
+      {
+       "GEOID": "32210",
+       "CENTLAT": "+30.2649119",
+       "AREAWATER": 14211795,
+       "BASENAME": "32210",
+       "OID": "221704258281243",
+       "ZCTA5": "32210",
+       "LSADC": "Z5",
+       "FUNCSTAT": "S",
+       "INTPTLAT": "+30.2654553",
+       "NAME": "ZCTA5 32210",
+       "OBJECTID": 29858,
+       "CENTLON": "-081.7474639",
+       "AREALAND": 56693711,
+       "INTPTLON": "-081.7480960",
+       "MTFCC": "G6350",
+       "ZCTA5CC": "B5"
+      }
+     ],
+     "Counties": [
+      {
+       "GEOID": "12031",
+       "CENTLAT": "+30.3354397",
+       "AREAWATER": 403428451,
+       "STATE": "12",
+       "BASENAME": "Duval",
+       "OID": "2759046365745",
+       "LSADC": "06",
+       "FUNCSTAT": "C",
+       "INTPTLAT": "+30.3352449",
+       "NAME": "Duval County",
+       "OBJECTID": 958,
+       "CENTLON": "-081.6480662",
+       "COUNTYCC": "H6",
+       "COUNTYNS": "00293656",
+       "AREALAND": 1975380731,
+       "INTPTLON": "-081.6481132",
+       "MTFCC": "G4020",
+       "COUNTY": "031"
+      }
+     ],
+     "States": [
+      {
+       "STATENS": "00294478",
+       "GEOID": "12",
+       "CENTLAT": "+28.4062029",
+       "AREAWATER": 45960279352,
+       "STATE": "12",
+       "BASENAME": "Florida",
+       "STUSAB": "FL",
+       "OID": "2749046365780",
+       "LSADC": "00",
+       "FUNCSTAT": "A",
+       "INTPTLAT": "+28.3942569",
+       "DIVISION": "5",
+       "NAME": "Florida",
+       "REGION": "3",
+       "OBJECTID": 54,
+       "CENTLON": "-082.5022125",
+       "AREALAND": 138974016116,
+       "INTPTLON": "-082.5173706",
+       "MTFCC": "G4000"
+      }
+     ]
+    },
+    "coordinates": {
+     "x": -81.753058297866,
+     "y": 30.248317218135
+    },
+    "addressComponents": {
+     "zip": "32210",
+     "streetName": "103RD",
+     "preType": "",
+     "city": "JACKSONVILLE",
+     "preDirection": "",
+     "suffixDirection": "",
+     "fromAddress": "6616",
+     "state": "FL",
+     "suffixType": "ST",
+     "toAddress": "6740",
+     "suffixQualifier": "",
+     "preQualifier": ""
+    },
+    "matchedAddress": "6650 103RD ST, JACKSONVILLE, FL, 32210"
+   }
+  ]
+ }
+}
