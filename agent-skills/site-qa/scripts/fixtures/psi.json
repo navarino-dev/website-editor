@@ -1,0 +1,104 @@
+{
+ "id": "https://sample-commons-website-git-main-navarino-props-projects.vercel.app/",
+ "lighthouseResult": {
+  "requestedUrl": "https://sample-commons-website-git-main-navarino-props-projects.vercel.app/",
+  "categories": {
+   "performance": {
+    "id": "performance",
+    "title": "Performance",
+    "score": 0.87,
+    "auditRefs": [
+     {
+      "id": "largest-contentful-paint",
+      "weight": 25
+     },
+     {
+      "id": "uses-responsive-images",
+      "weight": 0
+     }
+    ]
+   },
+   "accessibility": {
+    "id": "accessibility",
+    "title": "Accessibility",
+    "score": 0.96,
+    "auditRefs": [
+     {
+      "id": "color-contrast",
+      "weight": 7
+     },
+     {
+      "id": "image-alt",
+      "weight": 10
+     }
+    ]
+   },
+   "seo": {
+    "id": "seo",
+    "title": "SEO",
+    "score": 1,
+    "auditRefs": [
+     {
+      "id": "meta-description",
+      "weight": 1
+     }
+    ]
+   },
+   "best-practices": {
+    "id": "best-practices",
+    "title": "Best Practices",
+    "score": 0.93,
+    "auditRefs": [
+     {
+      "id": "errors-in-console",
+      "weight": 1
+     }
+    ]
+   }
+  },
+  "audits": {
+   "largest-contentful-paint": {
+    "id": "largest-contentful-paint",
+    "title": "Largest Contentful Paint",
+    "score": 0.62,
+    "scoreDisplayMode": "numeric",
+    "displayValue": "3.1 s"
+   },
+   "uses-responsive-images": {
+    "id": "uses-responsive-images",
+    "title": "Properly size images",
+    "score": 0.5,
+    "scoreDisplayMode": "metricSavings"
+   },
+   "color-contrast": {
+    "id": "color-contrast",
+    "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+    "score": 0,
+    "scoreDisplayMode": "binary"
+   },
+   "image-alt": {
+    "id": "image-alt",
+    "title": "Image elements have [alt] attributes",
+    "score": 1,
+    "scoreDisplayMode": "binary"
+   },
+   "meta-description": {
+    "id": "meta-description",
+    "title": "Document has a meta description",
+    "score": 1,
+    "scoreDisplayMode": "binary"
+   },
+   "errors-in-console": {
+    "id": "errors-in-console",
+    "title": "Browser errors were logged to the console",
+    "score": 0,
+    "scoreDisplayMode": "binary"
+   }
+  },
+  "fullPageScreenshot": {
+   "screenshot": {
+    "data": "data:image/webp;base64,AAAA"
+   }
+  }
+ }
+}
