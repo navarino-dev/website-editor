@@ -16,8 +16,8 @@ Scripts live on the server at `SKILL_DIR=/opt/paperclip/agent-skills/property-si
 ## Never
 
 - **Run `next build` / `npm run build` on this server.** It's shared with the
-  live Navarino agents and runs out of memory. Vercel builds the site. This
-  overrides the local-build fallback in `vercel-build-checks`.
+  live Navarino agents and runs out of memory. Vercel builds the site, and
+  `vercel.mjs build-log` tells you why a build failed.
 - Set Supabase env vars or apply migrations. Chris does that at launch.
 - Touch any Navarino repo other than the one you created.
 - Write copy that describes who the property is "for". See

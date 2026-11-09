@@ -101,7 +101,7 @@ Once Chris approves it, the site becomes a project in the Navarino company, and 
 | Upload limit | 100 MB per file, so photographers' originals fit |
 | Budget | No cap at first, matching Navarino. The Producer reports each site's AI cost at hand-off. Revisit after the first two sites. |
 | Safety gate | Off for this company (see §8) |
-| Secrets | `VERCEL_TOKEN` for the `navarino-props-projects` team, stored as a factory company secret and given only to the Builder and QA [Chris]. A factory-only `GITHUB_TOKEN` only if needed (§8.4). |
+| Secrets | `VERCEL_TOKEN` for the `navarino-props-projects` team (Builder, QA) [Chris]. A factory-only `GITHUB_TOKEN` (Builder), needed because the shared token can't create repos. `CENSUS_API_KEY` (Renter Researcher) and `PAGESPEED_API_KEY` (QA), because both services now require keys. All are factory company secrets. Every factory agent also has the server's own `DATABASE_URL`, `BETTER_AUTH_SECRET`, `OPENAI_API_KEY` and shared `GITHUB_TOKEN` blanked in its env (final review). |
 
 ## 5. The crew (5 agents) [Accepted]
 
@@ -284,8 +284,7 @@ Chris (or Admin Dev) creates that project in the Navarino UI. Chris fills in the
 | `property-site-build` | Builder | Starting from the template, applying the brief, preparing photos, the lead-form migration |
 | `site-qa` | QA | The checks in §9 |
 
-**Reused**
-- `vercel-build-checks` (Builder, QA)
+**Not reused:** `vercel-build-checks`. Its failed-build advice is to build locally, which the factory forbids, so the factory's own `vercel.mjs` covers preview state and build logs. (Changed after the final review.)
 
 ### 8.3 Lead forms
 **The migration**

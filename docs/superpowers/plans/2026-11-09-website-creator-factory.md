@@ -753,15 +753,13 @@ Expected: SQL shows `WEB | 104857600 | f`, and Chris and Admin Dev both have `ow
 
 - [ ] **Step 3: Import the skills from the server's checkout**
 
-Import these six with `POST /api/companies/<id>/skills/import`, each with `{ "source": "/opt/paperclip/agent-skills/<slug>" }`:
+Import these five with `POST /api/companies/<id>/skills/import`, each with `{ "source": "/opt/paperclip/agent-skills/<slug>" }`:
 - `factory-intake`
 - `site-brief`
 - `renter-research`
 - `property-site-build`
 - `site-qa`
-- `vercel-build-checks`
-
-Expected: six skills in `company_skills` for the factory. Record their keys for Step 5.
+Expected: five skills in `company_skills` for the factory. (`vercel-build-checks` is not imported: its failed-build advice is to build locally. See the final-review ruling in the ledger.) Record their keys for Step 5.
 
 - [ ] **Step 4 (Chris): Provide the tokens, then store them as secrets**
 
@@ -780,14 +778,20 @@ Create the Producer first, then the other four with `reportsTo` set to the Produ
 |---|---|---|---|---|
 | Producer | pm | Site Producer | factory-intake | — |
 | Site Researcher | researcher | Site Researcher | site-brief | — |
-| Renter Researcher | researcher | Renter & Market Researcher | renter-research | — |
-| Builder | engineer | Site Builder | property-site-build, vercel-build-checks | VERCEL_TOKEN (+ GITHUB_TOKEN if created) |
-| QA | qa | Site QA | site-qa, vercel-build-checks | VERCEL_TOKEN (+ PAGESPEED_API_KEY if created) |
+| Renter Researcher | researcher | Renter & Market Researcher | renter-research | CENSUS_API_KEY |
+| Builder | engineer | Site Builder | property-site-build | VERCEL_TOKEN, GITHUB_TOKEN (factory-only) |
+| QA | qa | Site QA | site-qa | VERCEL_TOKEN, PAGESPEED_API_KEY |
 
 Every agent gets this `adapterConfig`, with `<slug>` matching its instruction file from Task 11 (`producer`, `site-researcher`, `renter-researcher`, `builder`, `qa`):
 ```json
 { "model": "claude-sonnet-4-6", "dangerouslySkipPermissions": true, "instructionsFilePath": "/opt/paperclip/agent-instructions/factory-<slug>.md", "paperclipSkillSync": { "desiredSkills": ["<keys>"] }, "env": { } }
 ```
+**Every agent's `env` also blanks the server's own credentials**, which agents otherwise inherit from the server process. Empty strings override the inherited values (`packages/adapters/claude-local/src/server/execute.ts:263-276`):
+```json
+{ "DATABASE_URL": "", "BETTER_AUTH_SECRET": "", "OPENAI_API_KEY": "", "GITHUB_TOKEN": "" }
+```
+The Builder's `GITHUB_TOKEN` is then the factory-only secret_ref instead of `""`. Verify after creating the agents: run one throwaway agent run that prints `env | cut -d= -f1`, and confirm none of the blanked names carry a value.
+
 Every agent gets this `runtimeConfig`:
 ```json
 { "heartbeat": { "enabled": false, "wakeOnDemand": true, "maxConcurrentRuns": 1 } }
