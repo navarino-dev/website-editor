@@ -384,7 +384,11 @@ export function approvalRoutes(
         }
       }
 
-      await queueRequesterWakeup(approval, "approval_rejected", req);
+      // Only board-approval requests wake on a "no": waking on a rejected safety review would
+      // start the held work anyway, and other approval types never asked for it.
+      if (approval.type === "request_board_approval") {
+        await queueRequesterWakeup(approval, "approval_rejected", req);
+      }
     }
 
     res.json(redactApprovalPayload(approval));
@@ -413,7 +417,9 @@ export function approvalRoutes(
         details: { type: approval.type },
       });
 
-      await queueRequesterWakeup(approval, "approval_revision_requested", req);
+      if (approval.type === "request_board_approval") {
+        await queueRequesterWakeup(approval, "approval_revision_requested", req);
+      }
 
       res.json(redactApprovalPayload(approval));
     },

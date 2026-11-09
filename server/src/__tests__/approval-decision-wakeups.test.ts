@@ -29,7 +29,10 @@ const mockSecretService = vi.hoisted(() => ({
 
 const mockLogActivity = vi.hoisted(() => vi.fn());
 
+const mockIssueSvc = vi.hoisted(() => ({ addComment: vi.fn(async () => ({})) }));
+
 function registerModuleMocks() {
+  vi.doMock("../services/issues.js", () => ({ issueService: () => mockIssueSvc }));
   vi.doMock("../services/index.js", () => ({
     approvalService: () => mockApprovalService,
     heartbeatService: () => mockHeartbeatService,
@@ -187,6 +190,38 @@ describe("approval decisions wake the requesting agent", () => {
       approval: approvalRow({ status: "rejected" }),
       applied: false,
     });
+
+    const res = await request(await createApp()).post("/api/approvals/approval-1/reject").send({});
+
+    expect(res.status).toBe(200);
+    expect(mockHeartbeatService.wakeup).not.toHaveBeenCalled();
+  });
+  it("does not wake anyone when a safety review is rejected (Navarino's held requests stay held)", async () => {
+    mockApprovalService.getById.mockResolvedValue(approvalRow({ type: "safety_review_required" }));
+    mockApprovalService.reject.mockResolvedValue({
+      approval: approvalRow({ type: "safety_review_required", status: "rejected" }),
+      applied: true,
+    });
+
+    const res = await request(await createApp({ isInstanceAdmin: true })).post("/api/approvals/approval-1/reject").send({});
+
+    expect(res.status).toBe(200);
+    expect(mockHeartbeatService.wakeup).not.toHaveBeenCalled();
+  });
+
+  it("does not wake anyone when a revision is requested on a safety review", async () => {
+    mockApprovalService.getById.mockResolvedValue(approvalRow({ type: "safety_review_required" }));
+    mockApprovalService.requestRevision.mockResolvedValue(approvalRow({ type: "safety_review_required", status: "revision_requested" }));
+
+    const res = await request(await createApp()).post("/api/approvals/approval-1/request-revision").send({ decisionNote: "x" });
+
+    expect(res.status).toBe(200);
+    expect(mockHeartbeatService.wakeup).not.toHaveBeenCalled();
+  });
+
+  it("does not wake on a rejected hire approval (only board-approval requests wake on reject)", async () => {
+    mockApprovalService.getById.mockResolvedValue(approvalRow({ type: "hire_agent" }));
+    mockApprovalService.reject.mockResolvedValue({ approval: approvalRow({ type: "hire_agent", status: "rejected" }), applied: true });
 
     const res = await request(await createApp()).post("/api/approvals/approval-1/reject").send({});
 
