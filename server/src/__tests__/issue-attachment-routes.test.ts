@@ -343,6 +343,32 @@ describe("issue attachment routes", () => {
 
     beforeEach(() => {
       mockIssueService.createAttachment.mockResolvedValue(makeAttachment("image/jpeg", "pool.jpg"));
+      // Upload wakes are for companies without safety review (the factory).
+      mockCompanyService.getById.mockResolvedValue({ id: "company-1", attachmentMaxBytes: 1024 * 1024 * 1024, safetyGateEnabled: false });
+    });
+
+    it("does not wake in a company that keeps safety review on (e.g. Navarino)", async () => {
+      mockCompanyService.getById.mockResolvedValue({ id: "company-1", attachmentMaxBytes: 1024 * 1024 * 1024, safetyGateEnabled: true });
+      mockIssueService.getById.mockResolvedValue(assignedIssue("todo"));
+
+      const res = await request(await createApp(createStorageService()))
+        .post(uploadUrl)
+        .attach("file", Buffer.from("png"), { filename: "screenshot.png", contentType: "image/png" });
+
+      expect(res.status).toBe(201);
+      expect(mockHeartbeat.wakeup).not.toHaveBeenCalled();
+    });
+
+    it("does not wake when the company record lacks the setting (treated as safety review on)", async () => {
+      mockCompanyService.getById.mockResolvedValue({ id: "company-1", attachmentMaxBytes: 1024 * 1024 * 1024 });
+      mockIssueService.getById.mockResolvedValue(assignedIssue("todo"));
+
+      const res = await request(await createApp(createStorageService()))
+        .post(uploadUrl)
+        .attach("file", Buffer.from("png"), { filename: "screenshot.png", contentType: "image/png" });
+
+      expect(res.status).toBe(201);
+      expect(mockHeartbeat.wakeup).not.toHaveBeenCalled();
     });
 
     it("wakes the assignee when a board user uploads a file", async () => {

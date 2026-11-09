@@ -6080,8 +6080,11 @@ export function issueRoutes(
 
     // A person dropping files on an assigned issue (e.g. the photos an agent asked for)
     // should wake its agent. Uploads that belong to a comment wake through the comment.
+    // Only in companies without safety review: there, a pasted screenshot must not wake
+    // the agent before the person's message has been scored.
     const uploadAssigneeId = issue.assigneeAgentId;
     if (
+      company?.safetyGateEnabled === false &&
       actor.actorType === "user" &&
       uploadAssigneeId &&
       !isClosedIssueStatus(issue.status) &&
