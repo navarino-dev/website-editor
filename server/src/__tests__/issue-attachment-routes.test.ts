@@ -15,6 +15,7 @@ const mockCompanyService = vi.hoisted(() => ({
 }));
 
 const mockLogActivity = vi.hoisted(() => vi.fn(async () => undefined));
+const mockHeartbeat = vi.hoisted(() => ({ wakeup: vi.fn(async () => undefined) }));
 
 vi.mock("../services/safety-gate.js", () => ({
   evaluateAndGate: vi.fn(async () => ({ gated: false })),
@@ -56,7 +57,7 @@ function registerRouteMocks() {
     }),
     goalService: () => ({}),
     heartbeatService: () => ({
-      wakeup: vi.fn(async () => undefined),
+      wakeup: mockHeartbeat.wakeup,
       reportRunActivity: vi.fn(async () => undefined),
       getRun: vi.fn(async () => null),
       getActiveRunForAgent: vi.fn(async () => null),
@@ -143,14 +144,14 @@ function createStorageService(): TestStorageService {
   };
 }
 
-async function createApp(storage: StorageService) {
+async function createApp(storage: StorageService, actor?: Record<string, unknown>) {
   const [{ errorHandler }, { issueRoutes }] = await Promise.all([
     vi.importActual<typeof import("../middleware/index.js")>("../middleware/index.js"),
     vi.importActual<typeof import("../routes/issues.js")>("../routes/issues.js"),
   ]);
   const app = express();
   app.use((req, _res, next) => {
-    (req as any).actor = {
+    (req as any).actor = actor ?? {
       type: "board",
       userId: "local-board",
       companyIds: ["company-1"],
@@ -330,5 +331,90 @@ describe("issue attachment routes", () => {
       undefined,
       'inline; filename="preview.png"',
     ]).toContain(res.headers["content-disposition"]);
+  });
+  describe("waking the assignee on upload", () => {
+    const ISSUE_ID = "11111111-1111-4111-8111-111111111111";
+    const AGENT_ID = "22222222-2222-4222-8222-222222222222";
+    const uploadUrl = `/api/companies/company-1/issues/${ISSUE_ID}/attachments`;
+
+    function assignedIssue(status: string) {
+      return { id: ISSUE_ID, companyId: "company-1", identifier: "WEB-1", status, assigneeAgentId: AGENT_ID };
+    }
+
+    beforeEach(() => {
+      mockIssueService.createAttachment.mockResolvedValue(makeAttachment("image/jpeg", "pool.jpg"));
+    });
+
+    it("wakes the assignee when a board user uploads a file", async () => {
+      mockIssueService.getById.mockResolvedValue(assignedIssue("todo"));
+
+      const res = await request(await createApp(createStorageService()))
+        .post(uploadUrl)
+        .attach("file", Buffer.from("jpg"), { filename: "pool.jpg", contentType: "image/jpeg" });
+
+      expect(res.status).toBe(201);
+      expect(mockHeartbeat.wakeup).toHaveBeenCalledWith(
+        AGENT_ID,
+        expect.objectContaining({
+          reason: "issue_attachment_added",
+          payload: expect.objectContaining({ issueId: ISSUE_ID, attachmentId: "attachment-1", mutation: "attachment" }),
+          contextSnapshot: expect.objectContaining({ issueId: ISSUE_ID, taskId: ISSUE_ID, wakeReason: "issue_attachment_added" }),
+        }),
+      );
+    });
+
+    it("does not wake for agent uploads", async () => {
+      mockIssueService.getById.mockResolvedValue(assignedIssue("todo"));
+
+      const res = await request(
+        await createApp(createStorageService(), {
+          type: "agent",
+          agentId: AGENT_ID,
+          companyId: "company-1",
+          companyIds: ["company-1"],
+          source: "api_key",
+          isInstanceAdmin: false,
+        }),
+      )
+        .post(uploadUrl)
+        .attach("file", Buffer.from("jpg"), { filename: "pool.jpg", contentType: "image/jpeg" });
+
+      expect(res.status).toBe(201);
+      expect(mockHeartbeat.wakeup).not.toHaveBeenCalled();
+    });
+
+    it("does not wake for closed issues", async () => {
+      mockIssueService.getById.mockResolvedValue(assignedIssue("done"));
+
+      const res = await request(await createApp(createStorageService()))
+        .post(uploadUrl)
+        .attach("file", Buffer.from("jpg"), { filename: "pool.jpg", contentType: "image/jpeg" });
+
+      expect(res.status).toBe(201);
+      expect(mockHeartbeat.wakeup).not.toHaveBeenCalled();
+    });
+
+    it("does not wake when the upload belongs to a comment", async () => {
+      mockIssueService.getById.mockResolvedValue(assignedIssue("todo"));
+
+      const res = await request(await createApp(createStorageService()))
+        .post(uploadUrl)
+        .field("issueCommentId", "33333333-3333-4333-8333-333333333333")
+        .attach("file", Buffer.from("jpg"), { filename: "pool.jpg", contentType: "image/jpeg" });
+
+      expect(res.status).toBe(201);
+      expect(mockHeartbeat.wakeup).not.toHaveBeenCalled();
+    });
+
+    it("does not wake when the issue has no assignee", async () => {
+      mockIssueService.getById.mockResolvedValue({ ...assignedIssue("todo"), assigneeAgentId: null });
+
+      const res = await request(await createApp(createStorageService()))
+        .post(uploadUrl)
+        .attach("file", Buffer.from("jpg"), { filename: "pool.jpg", contentType: "image/jpeg" });
+
+      expect(res.status).toBe(201);
+      expect(mockHeartbeat.wakeup).not.toHaveBeenCalled();
+    });
   });
 });

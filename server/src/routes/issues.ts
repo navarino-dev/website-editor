@@ -6078,6 +6078,32 @@ export function issueRoutes(
       },
     });
 
+    // A person dropping files on an assigned issue (e.g. the photos an agent asked for)
+    // should wake its agent. Uploads that belong to a comment wake through the comment.
+    const uploadAssigneeId = issue.assigneeAgentId;
+    if (
+      actor.actorType === "user" &&
+      uploadAssigneeId &&
+      !isClosedIssueStatus(issue.status) &&
+      !parsedMeta.data.issueCommentId
+    ) {
+      void heartbeat.wakeup(uploadAssigneeId, {
+        source: "automation",
+        triggerDetail: "system",
+        reason: "issue_attachment_added",
+        payload: { issueId, attachmentId: attachment.id, mutation: "attachment" },
+        requestedByActorType: actor.actorType,
+        requestedByActorId: actor.actorId,
+        contextSnapshot: {
+          issueId,
+          taskId: issueId,
+          attachmentId: attachment.id,
+          source: "issue.attachment",
+          wakeReason: "issue_attachment_added",
+        },
+      }).catch((err) => logger.warn({ err, issueId, attachmentId: attachment.id }, "failed to wake assignee after attachment upload"));
+    }
+
     res.status(201).json(withContentPath(attachment));
   });
 
