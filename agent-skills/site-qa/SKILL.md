@@ -23,7 +23,7 @@ parent issue.
 | Lighthouse mobile | `node "$SKILL_DIR/scripts/pagespeed.mjs" <preview>` | performance ≥ 80, accessibility ≥ 95, SEO ≥ 95, best practices ≥ 90 |
 | Broken links and images | `node "$SKILL_DIR/scripts/crawl.mjs" <preview>` | 0 broken |
 | Apply Now, resident portal and phone links work | In the crawl output, plus `tel:` matches the brief's phone | All |
-| Stand-in photos | `gh api repos/navarino-dev/<repo>/contents/src/lib/data.ts --jq .content \| base64 -d \| grep -c "standIn: true"` | 0, unless Chris waived it |
+| Stand-in photos | `curl -sL <preview> \| grep -o 'name="factory:stand-in-photos" content="[0-9]*"'`, the count the site computes itself before launch | 0, unless Chris waived it |
 | Not indexed before launch | The homepage has `<meta name="robots" content="noindex` and `/robots.txt` disallows `/` | Yes |
 | Lead form | `/contact` shows every form field. Saving is tested only after Chris applies the migration | Yes |
 

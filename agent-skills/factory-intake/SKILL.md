@@ -83,8 +83,8 @@ reports a stand-in count of 0.
 
 Raise **Approval 3** only when QA's latest report passes **and** its stand-in
 count is 0 — unless Chris wrote in the thread that he waives the photo
-requirement (then set `photos: waived`). QA counts `standIn: true` entries in
-the site's `src/lib/data.ts`. Use the **Approval 3** payload.
+requirement (then set `photos: waived`). QA reads the count from the preview's
+`factory:stand-in-photos` meta tag. Use the **Approval 3** payload.
 
 ## 8. Hand-off
 
