@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { projectPayload, summarizeDeployment, buildLogText, findTeam, deploymentForCommit, TEAM_SLUG } from "./vercel.mjs";
+import { projectPayload, summarizeDeployment, buildLogText, findTeam, deploymentForCommit, TEAM_SLUG, previewsPublicPayload } from "./vercel.mjs";
 
 test("links the Vercel project to the GitHub repo", () => {
   const p = projectPayload("sample-commons-website");
@@ -35,3 +35,6 @@ test("picks the deployment built from a commit", () => {
   assert.deepEqual(deploymentForCommit(list, "222"), { id: "b", url: "https://b.vercel.app", state: "ERROR" });
   assert.equal(deploymentForCommit(list, "999"), null);
 });
+
+test("turns off Vercel Authentication so QA and Chris can open previews", () =>
+  assert.deepEqual(previewsPublicPayload(), { ssoProtection: null }));

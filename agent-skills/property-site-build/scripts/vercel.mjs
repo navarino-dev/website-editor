@@ -18,6 +18,11 @@ export function projectPayload(repo) {
   return { name: repo, framework: "nextjs", gitRepository: { type: "github", repo: `navarino-dev/${repo}` } };
 }
 
+/** Previews must open without a Vercel login, for QA's checks and for Chris. */
+export function previewsPublicPayload() {
+  return { ssoProtection: null };
+}
+
 export function summarizeDeployment(d) {
   return { id: d.uid ?? d.id, url: `https://${d.url}`, state: d.readyState ?? d.state };
 }
@@ -62,7 +67,13 @@ async function main([command, a, b]) {
   if (command === "create-project" && a) {
     const id = await teamId();
     const project = await api(`/v11/projects?teamId=${id}`, { method: "POST", body: JSON.stringify(projectPayload(a)) });
-    result = { projectId: project.id, name: project.name, link: project.link ?? null };
+    let previewProtection = "off";
+    try {
+      await api(`/v9/projects/${project.id}?teamId=${id}`, { method: "PATCH", body: JSON.stringify(previewsPublicPayload()) });
+    } catch (err) {
+      previewProtection = `unchanged: ${err.message}. Turn off Vercel Authentication for this project, or QA can't check previews.`;
+    }
+    result = { projectId: project.id, name: project.name, link: project.link ?? null, previewProtection };
   } else if (command === "deployment-for-commit" && a && b) {
     const id = await teamId();
     const list = await api(`/v6/deployments?teamId=${id}&projectId=${encodeURIComponent(a)}&limit=50`);

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { summarizePsi, meetsBars, psiUrl, PASS_BARS } from "./pagespeed.mjs";
+import { summarizePsi, meetsBars, psiUrl, PASS_BARS, scoredPageProblem } from "./pagespeed.mjs";
 
 const fixture = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url)), "utf8"));
 const pick = ({ performance, accessibility, seo, bestPractices }) => ({ performance, accessibility, seo, bestPractices });
@@ -31,4 +31,16 @@ test("asks for mobile and all four categories, with the key when given", () => {
   assert.match(url, /strategy=mobile/);
   for (const c of ["performance", "accessibility", "seo", "best-practices"]) assert.match(url, new RegExp(`category=${c}`));
   assert.match(url, /key=k1/);
+});
+
+test("flags a score for a different page than the preview (e.g. a login wall)", () => {
+  const json = fixture("psi.json");
+  json.lighthouseResult.finalDisplayedUrl = "https://vercel.com/login";
+  assert.equal(scoredPageProblem(json, "https://sample-commons-website-git-main-navarino-props-projects.vercel.app/"), "scored_a_different_page");
+});
+
+test("accepts a score for the preview itself", () => {
+  const json = fixture("psi.json");
+  json.lighthouseResult.finalDisplayedUrl = "https://sample-commons-website-git-main-navarino-props-projects.vercel.app/";
+  assert.equal(scoredPageProblem(json, "https://sample-commons-website-git-main-navarino-props-projects.vercel.app/"), null);
 });

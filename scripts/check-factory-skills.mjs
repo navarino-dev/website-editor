@@ -74,6 +74,20 @@ for (const [file, skills] of Object.entries(INSTRUCTIONS)) {
   for (const bad of FORBIDDEN_IN_FACTORY) if (text.includes(bad)) problems.push(`${file}: mentions ${bad}`);
 }
 
+// The hand-off must cover every env var a launched site needs.
+const handoff = join(root, "agent-skills", "factory-intake", "references", "handoff-packet.md");
+if (existsSync(handoff)) {
+  const text = readFileSync(handoff, "utf8");
+  for (const name of ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SCHEMA", "RENT_MANAGER_API_KEY"]) {
+    if (!text.includes(name)) problems.push(`handoff-packet.md: doesn't mention ${name}`);
+  }
+}
+// The Editor's layout row must point at the real content check, not the type-check.
+const editorSkill = join(root, "agent-skills", "property-site-changes", "SKILL.md");
+if (existsSync(editorSkill) && !readFileSync(editorSkill, "utf8").includes("npx vitest run src/lib/data.test.ts")) {
+  problems.push("property-site-changes: template-site row doesn't name `npx vitest run src/lib/data.test.ts`");
+}
+
 if (problems.length) {
   console.error(`Factory skill check failed (${problems.length}):\n- ${problems.join("\n- ")}`);
   process.exit(1);

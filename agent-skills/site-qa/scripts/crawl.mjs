@@ -44,6 +44,13 @@ export function extractLinks(html, baseUrl) {
   return [...new Set(found)];
 }
 
+/** A preview that didn't load, or bounced to a login page, must fail loudly, never read as "0 broken". */
+export function startPageProblem(status, startUrl, finalUrl) {
+  if (!(status >= 200 && status < 300)) return "start_page_unreachable";
+  if (new URL(finalUrl).origin !== new URL(startUrl).origin) return "redirected_off_site";
+  return null;
+}
+
 export function isPage(url, origin) {
   const u = new URL(url);
   return u.origin === origin && !FILE_EXTENSION.test(u.pathname) && !u.pathname.startsWith("/_next/");
@@ -69,6 +76,12 @@ async function main([start]) {
     process.exit(1);
   }
   const origin = new URL(start).origin;
+  const first = await fetch(start, { redirect: "follow", headers: { "user-agent": USER_AGENT } }).catch(() => null);
+  const problem = startPageProblem(first?.status ?? 0, start, first?.url || start);
+  if (problem) {
+    console.log(JSON.stringify({ error: problem, detail: `Start page answered ${first?.status ?? "nothing"} at ${first?.url ?? start}. Is the preview protected or still building?` }));
+    process.exit(1);
+  }
   const queue = [new URL(start).href];
   const seenPages = new Set(queue);
   const foundOn = new Map();

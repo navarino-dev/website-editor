@@ -40,6 +40,14 @@ export function summarizePsi(json) {
   return summary;
 }
 
+/** Lighthouse follows redirects; a score for a login wall is not a score for the preview. */
+export function scoredPageProblem(json, requestedUrl) {
+  const lighthouse = json?.lighthouseResult ?? {};
+  const final = lighthouse.finalDisplayedUrl ?? lighthouse.finalUrl ?? null;
+  if (!final) return null;
+  return new URL(final).origin === new URL(requestedUrl).origin ? null : "scored_a_different_page";
+}
+
 export function meetsBars(summary) {
   const below = Object.entries(PASS_BARS)
     .filter(([key, bar]) => summary[key] == null || summary[key] < bar)
@@ -60,6 +68,11 @@ async function main([url]) {
   }
   if (!res.ok) {
     console.log(JSON.stringify({ error: "pagespeed_error", detail: `HTTP ${res.status}: ${body?.error?.message ?? ""}` }));
+    process.exit(1);
+  }
+  const problem = scoredPageProblem(body, url);
+  if (problem) {
+    console.log(JSON.stringify({ error: problem, detail: `Lighthouse ended up on ${body.lighthouseResult?.finalDisplayedUrl}. Is the preview protected?` }));
     process.exit(1);
   }
   const summary = summarizePsi(body);

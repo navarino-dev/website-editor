@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { extractLinks, isPage, retryWithGet } from "./crawl.mjs";
+import { extractLinks, isPage, retryWithGet, startPageProblem } from "./crawl.mjs";
 
 test("skips tel, mailto and fragments", () =>
   assert.deepEqual(
@@ -34,3 +34,14 @@ test("retries with a normal GET whenever the HEAD check fails (some apply portal
   assert.equal(retryWithGet(200), false);
   assert.equal(retryWithGet(301), false);
 });
+
+test("refuses to report on a preview that didn't load", () => {
+  assert.equal(startPageProblem(401, "https://p.vercel.app/", "https://p.vercel.app/"), "start_page_unreachable");
+  assert.equal(startPageProblem(0, "https://p.vercel.app/", "https://p.vercel.app/"), "start_page_unreachable");
+});
+
+test("refuses to report on a preview that redirected to a login page", () =>
+  assert.equal(startPageProblem(200, "https://p.vercel.app/", "https://vercel.com/login?next=%2F"), "redirected_off_site"));
+
+test("accepts a preview that loaded on its own address", () =>
+  assert.equal(startPageProblem(200, "https://p.vercel.app/", "https://p.vercel.app/"), null));

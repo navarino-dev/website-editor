@@ -44,7 +44,7 @@ Take it literally. Next.js 16, React 19, Tailwind v4, shadcn components, Supabas
 |------|-------------|
 | `stonemont-website` | `app/`, `components/`, `lib/` at repo root |
 | `seaside-website`, `sanjose-website` | everything under `src/` |
-| Sites built by the Website Creator Factory (generated from `property-site-template`) | everything under `src/`; **all content in `src/lib/data.ts`**, validated by `SiteContentSchema` (a typo fails the build, so run `npx tsc --noEmit`) |
+| Sites built by the Website Creator Factory (generated from `property-site-template`) | everything under `src/`; **all content in `src/lib/data.ts`**, validated by `SiteContentSchema`. After editing it, run `npx vitest run src/lib/data.test.ts`: the type-check alone does not catch content mistakes |
 
 Unit availability, pricing, and floor-plan content live in a data module (for
 example `src/lib/data.ts`), not scattered through components. Find the file
