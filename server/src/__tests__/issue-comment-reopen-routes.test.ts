@@ -117,13 +117,17 @@ vi.mock("../services/routines.js", () => ({
   routineService: () => mockRoutineService,
 }));
 
+const mockCompanyGetById = vi.hoisted(() =>
+  vi.fn(async (): Promise<Record<string, unknown> | null> => ({ id: "company-1", attachmentMaxBytes: 10 * 1024 * 1024 })),
+);
+
 vi.mock("../services/safety-gate.js", () => ({
   evaluateAndGate: vi.fn(async () => ({ gated: false })),
 }));
 
 vi.mock("../services/index.js", () => ({
   companyService: () => ({
-    getById: vi.fn(async () => ({ id: "company-1", attachmentMaxBytes: 10 * 1024 * 1024 })),
+    getById: mockCompanyGetById,
   }),
   accessService: () => mockAccessService,
   agentService: () => mockAgentService,
@@ -1583,6 +1587,33 @@ describe.sequential("issue comment reopen routes", () => {
 
     expect(res.status).toBe(201);
     // The gate must have been called — proving authorType:'system' no longer bypasses it.
+    expect(mockGate).toHaveBeenCalledTimes(1);
+  });
+  it("skips the safety gate on a user comment when the company has it switched off", async () => {
+    mockIssueService.getById.mockResolvedValue(makeIssue("todo"));
+    mockCompanyGetById.mockResolvedValueOnce({ id: "company-1", safetyGateEnabled: false, attachmentMaxBytes: 10485760 });
+    const { evaluateAndGate } = await import("../services/safety-gate.js");
+    const mockGate = vi.mocked(evaluateAndGate);
+
+    const res = await request(await installActor(createApp()))
+      .post("/api/issues/11111111-1111-4111-8111-111111111111/comments")
+      .send({ body: "Yes, photos attached" });
+
+    expect(res.status).toBe(201);
+    expect(mockGate).not.toHaveBeenCalled();
+  });
+
+  it("still gates a user comment when the company has it switched on", async () => {
+    mockIssueService.getById.mockResolvedValue(makeIssue("todo"));
+    mockCompanyGetById.mockResolvedValueOnce({ id: "company-1", safetyGateEnabled: true, attachmentMaxBytes: 10485760 });
+    const { evaluateAndGate } = await import("../services/safety-gate.js");
+    const mockGate = vi.mocked(evaluateAndGate);
+
+    const res = await request(await installActor(createApp()))
+      .post("/api/issues/11111111-1111-4111-8111-111111111111/comments")
+      .send({ body: "please rewrite the entire homepage" });
+
+    expect(res.status).toBe(201);
     expect(mockGate).toHaveBeenCalledTimes(1);
   });
 });

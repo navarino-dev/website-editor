@@ -88,6 +88,14 @@ export function CompanySettings() {
     }
   });
 
+  const safetyGateMutation = useMutation({
+    mutationFn: (enabled: boolean) =>
+      companiesApi.update(selectedCompanyId!, { safetyGateEnabled: enabled }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
+    }
+  });
+
   const syncLogoState = (nextLogoUrl: string | null) => {
     setLogoUrl(nextLogoUrl ?? "");
     void queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
@@ -361,6 +369,22 @@ export function CompanySettings() {
             checked={!!selectedCompany.requireBoardApprovalForNewAgents}
             onChange={(v) => settingsMutation.mutate(v)}
             toggleTestId="company-settings-team-approval-toggle"
+          />
+        </div>
+      </div>
+
+      {/* Safety review */}
+      <div className="space-y-4" data-testid="company-settings-safety-section">
+        <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          Safety
+        </div>
+        <div className="rounded-md border border-border px-4 py-3">
+          <ToggleField
+            label="Safety review for change requests"
+            hint="When on, people's requests are scored and risky ones wait for admin approval."
+            checked={selectedCompany.safetyGateEnabled !== false}
+            onChange={(v) => safetyGateMutation.mutate(v)}
+            toggleTestId="company-settings-safety-gate-toggle"
           />
         </div>
       </div>

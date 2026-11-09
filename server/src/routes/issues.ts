@@ -859,6 +859,11 @@ export function issueRoutes(
   });
   const feedback = feedbackService(db);
   const companiesSvc = companyService(db);
+  /** Per-company switch for safety scoring. Anything other than an explicit `false` keeps the gate on. */
+  async function isSafetyGateEnabled(companyId: string): Promise<boolean> {
+    const company = await companiesSvc.getById(companyId);
+    return company?.safetyGateEnabled !== false;
+  }
   let searchSvc = opts.searchService ?? null;
   const getSearchService = () => {
     searchSvc ??= companySearchService(db);
@@ -3526,7 +3531,7 @@ export function issueRoutes(
     // Hold user-submitted change requests in a non-assignable state until the
     // safety gate decides, so no agent can be dispatched during scoring.
     const intendedStatus = typeof req.body.status === "string" ? req.body.status : "todo";
-    const holdForSafety = actor.actorType === "user";
+    const holdForSafety = actor.actorType === "user" && (await isSafetyGateEnabled(companyId));
     const executionPolicy = applyActorMonitorScheduledBy(
       normalizeIssueExecutionPolicy(req.body.executionPolicy),
       actor.actorType,
@@ -3592,7 +3597,7 @@ export function issueRoutes(
     }
 
     let safetyGated = false;
-    if (actor.actorType === "user") {
+    if (holdForSafety) {
       try {
         const gateResult = await evaluateAndGate(
           {
@@ -5732,7 +5737,7 @@ export function issueRoutes(
     });
 
     let safetyGated = false;
-    if (actor.actorType === "user") {
+    if (actor.actorType === "user" && (await isSafetyGateEnabled(currentIssue.companyId))) {
       try {
         const gateResult = await evaluateAndGate(
           {

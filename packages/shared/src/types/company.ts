@@ -13,6 +13,8 @@ export interface Company {
   spentMonthlyCents: number;
   attachmentMaxBytes: number;
   requireBoardApprovalForNewAgents: boolean;
+  /** When false, people's requests in this company skip safety scoring. Defaults to true. */
+  safetyGateEnabled: boolean;
   feedbackDataSharingEnabled: boolean;
   feedbackDataSharingConsentAt: Date | null;
   feedbackDataSharingConsentByUserId: string | null;

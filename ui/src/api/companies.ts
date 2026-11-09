@@ -34,6 +34,7 @@ export const companiesApi = {
         | "budgetMonthlyCents"
         | "attachmentMaxBytes"
         | "requireBoardApprovalForNewAgents"
+        | "safetyGateEnabled"
         | "feedbackDataSharingEnabled"
         | "brandColor"
         | "logoAssetId"

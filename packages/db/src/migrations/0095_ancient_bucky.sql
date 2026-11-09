@@ -1,0 +1,1 @@
+ALTER TABLE "companies" ADD COLUMN "safety_gate_enabled" boolean DEFAULT true NOT NULL;
