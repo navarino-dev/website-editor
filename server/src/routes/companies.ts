@@ -25,7 +25,7 @@ import {
   logActivity,
 } from "../services/index.js";
 import type { StorageService } from "../storage/types.js";
-import { assertBoard, assertCompanyAccess, assertInstanceAdmin, getActorInfo } from "./authz.js";
+import { assertBoard, assertCanApproveSafety, assertCompanyAccess, assertInstanceAdmin, getActorInfo } from "./authz.js";
 import { COMPANY_IMPORT_ROUTE_PATH } from "./company-import-paths.js";
 
 export function companyRoutes(db: Db, storage?: StorageService) {
@@ -352,6 +352,11 @@ export function companyRoutes(db: Db, storage?: StorageService) {
     } else {
       assertBoard(req);
       body = updateCompanySchema.parse(req.body);
+      // Turning safety review off lets people's requests reach agents unscored, so only the
+      // same people who may approve safety reviews (owners, admins, managers) may change it.
+      if (body.safetyGateEnabled !== undefined && body.safetyGateEnabled !== existingCompany.safetyGateEnabled) {
+        assertCanApproveSafety(req, companyId);
+      }
 
       if (body.feedbackDataSharingEnabled === true && !existingCompany.feedbackDataSharingEnabled) {
         body = {
@@ -382,6 +387,19 @@ export function companyRoutes(db: Db, storage?: StorageService) {
       entityId: companyId,
       details: body,
     });
+    if (body.safetyGateEnabled !== undefined && body.safetyGateEnabled !== existingCompany.safetyGateEnabled) {
+      await logActivity(db, {
+        companyId,
+        actorType: actor.actorType,
+        actorId: actor.actorId,
+        agentId: actor.agentId,
+        runId: actor.runId,
+        action: "company.safety_gate_changed",
+        entityType: "company",
+        entityId: companyId,
+        details: { from: existingCompany.safetyGateEnabled, to: body.safetyGateEnabled },
+      });
+    }
     res.json(company);
   });
 

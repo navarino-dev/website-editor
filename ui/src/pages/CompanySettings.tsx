@@ -13,6 +13,8 @@ import { queryKeys } from "../lib/queryKeys";
 import { Button } from "@/components/ui/button";
 import { Settings, CloudUpload, Download, Upload } from "lucide-react";
 import { CompanyPatternIcon } from "../components/CompanyPatternIcon";
+import { SafetyGateSetting } from "../components/SafetyGateSetting";
+import { useSimplifiedViewState } from "../hooks/useIsSimplifiedView";
 import {
   Field,
   ToggleField,
@@ -28,6 +30,7 @@ export function CompanySettings() {
     selectedCompanyId,
     setSelectedCompanyId
   } = useCompany();
+  const { isSimplified: isSimplifiedView, isReady: safetyViewReady } = useSimplifiedViewState();
   const { setBreadcrumbs } = useBreadcrumbs();
   const queryClient = useQueryClient();
   const { data: experimentalSettings } = useQuery({
@@ -373,21 +376,15 @@ export function CompanySettings() {
         </div>
       </div>
 
-      {/* Safety review */}
-      <div className="space-y-4" data-testid="company-settings-safety-section">
-        <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-          Safety
-        </div>
-        <div className="rounded-md border border-border px-4 py-3">
-          <ToggleField
-            label="Safety review for change requests"
-            hint="When on, people's requests are scored and risky ones wait for admin approval."
-            checked={selectedCompany.safetyGateEnabled !== false}
-            onChange={(v) => safetyGateMutation.mutate(v)}
-            toggleTestId="company-settings-safety-gate-toggle"
-          />
-        </div>
-      </div>
+      {/* Safety review — only safety approvers see it; the server enforces the same rule. */}
+      <SafetyGateSetting
+        companyName={selectedCompany.name}
+        enabled={selectedCompany.safetyGateEnabled !== false}
+        canChange={safetyViewReady && !isSimplifiedView}
+        saving={safetyGateMutation.isPending}
+        error={safetyGateMutation.error instanceof Error ? safetyGateMutation.error.message : null}
+        onChange={(v) => safetyGateMutation.mutate(v)}
+      />
 
       {/* Import / Export */}
       <div className="space-y-4">
